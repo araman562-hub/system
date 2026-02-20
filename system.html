@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Shape Lab — منظومة إدارة متاجر العطور</title>
+<style>
+/* ===========================
+   متغيرات عامة
+   =========================== */
+:root{
+  --bg:#052f2d;
+  --panel: rgba(255,255,255,0.03);
+  --accent:#ff7a2d;
+  --accent-2:#ff9a5a;
+  --muted: rgba(255,255,255,0.72);
+  --glass-border: rgba(255,255,255,0.06);
+  --card-shadow: 0 10px 30px rgba(2,8,10,0.6);
+  --soft-shadow: 0 8px 22px rgba(2,8,10,0.45);
+  --radius:14px;
+  --glass-blur:12px;
+  --success: #2ecc71;
+  --danger: #ff6b6b;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Naskh Arabic";
+  -webkit-font-smoothing:antialiased;
+  color-scheme: dark;
+}
+
+/* ===========================
+   قواعد عامة
+   =========================== */
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:
+    radial-gradient(900px 400px at 10% 10%, rgba(0,160,140,0.06), transparent),
+    linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.36)),
+    var(--bg);
+  color:#fff;
+  overflow:auto;
+  padding:18px;
+  direction:rtl;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* ===========================
+   خلفية متحركة
+   =========================== */
+.bg-anim{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(600px 300px at 80% 10%, rgba(255,122,45,0.04), transparent),
+    radial-gradient(500px 250px at 20% 90%, rgba(0,200,180,0.03), transparent);
+  animation:moveBg 20s linear infinite;
+  mix-blend-mode:screen;
+}
+@keyframes moveBg{0%{transform:translateY(0)}50%{transform:translateY(-20px)}100%{transform:translateY(0)}}
+
+/* ===========================
+   عناصر الواجهة العامة
+   =========================== */
+.container{max-width:1300px;margin:0 auto; position:relative; z-index:2}
+.header{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.brand{display:flex;gap:12px;align-items:center}
+.brand .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,#00bfa3,#007f6f);display:flex;align-items:center;justify-content:center;font-weight:900}
+.brand h1{margin:0;font-size:18px}
+.controls{display:flex;gap:8px;align-items:center}
+
+/* أزرار عامة */
+.btn{padding:10px 12px;border-radius:10px;border:none;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#081615;font-weight:800;cursor:pointer;transition:transform .12s ease, box-shadow .12s ease}
+.btn:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(255,122,45,0.12)}
+.btn-ghost{padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--muted);cursor:pointer;transition:all .12s ease}
+.btn-ghost:hover{background:rgba(255,255,255,0.02);color:#fff}
+
+/* بطاقات */
+.card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:14px;border:1px solid var(--glass-border);box-shadow:var(--soft-shadow)}
+.small-muted{color:var(--muted);font-size:13px}
+
+/* ===========================
+   شاشة تسجيل الدخول (مركزي)
+   =========================== */
+.login-wrap{display:flex; align-items:center; justify-content:center; min-height:calc(100vh - 56px)}
+.login-card{width:min(1100px,96%); display:flex; gap:18px; align-items:center; justify-content:center; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:18px; padding:22px; box-shadow:var(--card-shadow); border:1px solid var(--glass-border); backdrop-filter: blur(var(--glass-blur));}
+.login-left{flex:1; display:flex; flex-direction:column; gap:12px; align-items:center; text-align:center}
+.brand-row{display:flex; gap:12px; align-items:center; justify-content:center}
+.brand-title{font-weight:900; font-size:26px}
+.logo-placeholder{width:84px; height:84px; border-radius:16px; background:linear-gradient(135deg,#00bfa3,#007f6f); display:flex; align-items:center; justify-content:center; font-weight:900; color:#fff; font-size:20px; box-shadow:0 8px 26px rgba(0,160,140,0.12); overflow:hidden}
+.login-form{width:420px; padding:18px; border-radius:12px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.03)}
+.form-row{display:flex; flex-direction:column; gap:8px; margin-bottom:8px}
+.input{background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.005)); border:1px solid rgba(255,255,255,0.06); padding:12px 14px; border-radius:10px; color:#fff; outline:none; transition:box-shadow .12s ease, border-color .12s ease}
+.input:focus{border-color:var(--accent); box-shadow:0 8px 26px rgba(255,122,45,0.06)}
+.toggle-auth{display:flex; gap:8px; justify-content:center; margin-bottom:8px}
+.error-msg{color:var(--danger); font-size:13px; display:none}
+
+/* ===========================
+   شريط علوي وواجهة التطبيق
+   =========================== */
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:12px; background:linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02)); border-radius:12px; padding:10px 14px; border:1px solid rgba(255,255,255,0.04); box-shadow:var(--soft-shadow)}
+.topbar .logo-mini{width:44px; height:44px; border-radius:10px; background:linear-gradient(135deg,#00bfa3,#007f6f); display:flex; align-items:center; justify-content:center; font-weight:900; color:#fff; overflow:hidden}
+.topbar .search{flex:1; margin-inline:12px; display:flex; align-items:center; gap:8px; background:transparent; border-radius:10px; padding:6px 10px; border:1px solid rgba(255,255,255,0.03)}
+.topbar input{background:transparent; border:none; outline:none; color:#fff}
+
+/* زر القائمة في الرأس */
+.menu-toggle{padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--muted);cursor:pointer;transition:all .12s ease}
+.menu-toggle:hover{background:rgba(255,255,255,0.02);color:#fff}
+
+/* شريط جانبي */
+.shell{display:flex; gap:16px; margin-top:18px}
+.sidebar{width:260px; min-width:220px; max-width:320px; padding:14px; border-radius:12px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border:1px solid rgba(255,255,255,0.03); box-shadow:var(--soft-shadow); height:calc(100vh - 140px); overflow:auto}
+.sidebar .logo-area{display:flex; gap:12px; align-items:center; margin-bottom:12px}
+.sidebar .logo-area .logo-box{width:56px; height:56px; border-radius:12px; background:linear-gradient(135deg,#00bfa3,#007f6f); display:flex; align-items:center; justify-content:center; font-weight:900; color:#fff; overflow:hidden}
+.menu{display:flex; flex-direction:column; gap:6px}
+.menu-item{display:flex; gap:12px; align-items:center; padding:10px; border-radius:10px; cursor:pointer; color:var(--muted); transition:background .12s ease, color .12s ease}
+.menu-item:hover{background:rgba(255,255,255,0.02); color:#fff}
+.menu-item.active{background:linear-gradient(90deg, rgba(255,122,45,0.08), rgba(255,122,45,0.03)); color:#fff}
+
+/* badge */
+.badge{display:inline-block;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,0.04);color:var(--muted);font-size:12px}
+
+/* ===========================
+   محتوى رئيسي وأنماط الجداول
+   =========================== */
+.main{flex:1; padding:12px; min-height:60vh; overflow:auto}
+.grid{display:grid; grid-template-columns:repeat(12,1fr); gap:12px}
+.card-wide{grid-column:span 12}
+.card-8{grid-column:span 8}
+.card-4{grid-column:span 4}
+.stat-card{grid-column:span 3; min-height:110px; display:flex; flex-direction:column; justify-content:space-between}
+.table{width:100%; border-collapse:collapse; font-size:13px}
+.table th, .table td{padding:8px 10px; text-align:right; border-bottom:1px solid rgba(255,255,255,0.03)}
+.table th{color:var(--muted); font-weight:700}
+.table-wrap{overflow:auto; max-height:520px}
+
+/* Kanban */
+.kanban{display:flex; gap:12px; align-items:flex-start}
+.kanban-column{background:rgba(255,255,255,0.02); padding:10px; border-radius:10px; min-width:220px; max-height:420px; overflow:auto}
+.kanban-card{background:rgba(255,255,255,0.01); padding:8px; border-radius:8px; margin-bottom:8px}
+
+/* POS product card */
+.product-card{display:flex; gap:12px; align-items:center; padding:8px; border-radius:10px; background:rgba(255,255,255,0.02); margin-bottom:8px}
+.product-thumb{width:64px;height:64px;border-radius:8px;background:linear-gradient(135deg,#f5f5f5,#ddd);display:flex;align-items:center;justify-content:center;color:#081615;font-weight:800;overflow:hidden}
+
+/* Calculator */
+.calc{display:flex;flex-direction:column;gap:8px}
+.calc-display{background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;text-align:left;font-weight:800}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc button{padding:12px;border-radius:8px;border:none;background:rgba(255,255,255,0.03);color:#fff;font-weight:700;cursor:pointer}
+.calc button:hover{background:rgba(255,255,255,0.05)}
+
+/* ===========================
+   أنماط خاصة: طرق الدفع ورفع الشعار
+   =========================== */
+/* طرق الدفع: قائمة أزرار تفاعلية محسنة */
+.payment-methods{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.payment-methods button{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:var(--muted);cursor:pointer;transition:all .18s}
+.payment-methods button .icon{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(255,255,255,0.02);font-size:12px}
+.payment-methods button.active{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#081615;border-color:transparent;transform:translateY(-3px);box-shadow:0 10px 30px rgba(255,122,45,0.12)}
+.payment-methods button:hover{color:#fff;border-color:rgba(255,255,255,0.08)}
+
+/* رفع الشعار: زر ملف مخصص مع CSS */
+.file-input-wrapper{display:flex;gap:8px;align-items:center}
+.file-input{
+  position:relative; overflow:hidden; display:inline-flex; align-items:center; gap:8px;
+  border-radius:10px; padding:8px 12px; background:linear-gradient(90deg,var(--accent),var(--accent-2)); color:#081615; font-weight:800; cursor:pointer; box-shadow:0 8px 20px rgba(255,122,45,0.08);
+}
+.file-input:hover{transform:translateY(-2px)}
+.file-input input[type=file]{position:absolute; inset:0; opacity:0; width:100%; height:100%; cursor:pointer}
+
+/* زر اختيار ملف منفصل (للمستخدمين الذين يريدون زر واضح) */
+.file-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,0.02);border:1px dashed rgba(255,255,255,0.04);color:var(--muted);cursor:pointer}
+.file-btn:hover{background:rgba(255,255,255,0.03);color:#fff}
+
+/* فتح حسابات فرعية للموظفين */
+.subaccount-list{margin-top:8px}
+.subaccount-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:rgba(255,255,255,0.02);margin-bottom:6px}
+
+/* small helper text */
+.helper{font-size:12px;color:var(--muted);margin-top:6px}
+
+/* responsive */
+@media (max-width:1000px){
+  .grid{grid-template-columns:repeat(6,1fr)}
+  .stat-card{grid-column:span 3}
+  .card-8{grid-column:span 6}
+  .card-4{grid-column:span 6}
+  .sidebar{position:fixed;left:0;top:80px;height:calc(100vh - 100px);z-index:40;transform:translateX(-110%);transition:transform .28s ease}
+  .sidebar.open{transform:translateX(0)}
+}
+@media (max-width:720px){
+  .login-card{flex-direction:column;padding:16px}
+  .login-form{width:100%}
+  .shell{flex-direction:column}
+  .sidebar{width:100%;height:auto;position:static;transform:none}
+  .grid{grid-template-columns:repeat(1,1fr)}
+  .stat-card{grid-column:span 1}
+}
+</style>
+</head>
+<body>
+<div class="bg-anim" aria-hidden="true"></div>
+
+<div class="container">
+  <!-- رأس الصفحة -->
+  <div class="header">
+    <div class="brand">
+      <div id="brandLogo" class="logo">SL</div>
+      <div>
+        <h1>Shape Lab — منظومة إدارة متاجر العطور</h1>
+        <div class="small-muted">نظام جاهز للبيع: نقاط بيع، مخزون، محاسبة، موظفين، تقارير</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <!-- زر القائمة (فتح/إغلاق الشريط الجانبي) -->
+      <button class="menu-toggle" id="toggleSidebarBtn" title="قائمة">☰ القائمة</button>
+      <!-- زر شاشة الدخول -->
+      <button class="btn" id="openLogin">شاشة الدخول</button>
+    </div>
+  </div>
+
+  <!-- شاشة تسجيل الدخول (معدلة: تبسيط كما طلبت) -->
+  <div class="login-wrap" id="loginWrap" role="main" aria-label="شاشة تسجيل الدخول">
+    <div class="login-card">
+      <div class="login-left">
+        <div class="brand-row">
+          <div id="loginLogo" class="logo-placeholder" title="شعار شاشة الدخول">SL</div>
+          <div>
+            <div class="brand-title">Shape Lab</div>
+            <!-- تمت إزالة الوصف تحت الاسم كما طلبت؛ الحقول ستكون أسفل الشعار مباشرة -->
+          </div>
+        </div>
+
+        <!-- الآن تحت الشعار مباشرة تظهر خانات تسجيل الدخول فقط -->
+      </div>
+
+      <div class="login-form">
+        <!-- فقط زران: تسجيل (واحد) و تسجيل دخول (واحد) و زر تجربة سريعة واحد -->
+        <div id="loginForm">
+          <div style="font-weight:900;text-align:center;margin-bottom:8px">تسجيل الدخول</div>
+          <div class="form-row"><label class="small-muted">البريد الإلكتروني</label><input id="email" class="input" type="email" placeholder="name@company.com" value="admin@shapelab.test" /></div>
+          <div class="form-row"><label class="small-muted">كلمة المرور</label><input id="password" class="input" type="password" placeholder="••••••••" value="password" /></div>
+          <div class="error-msg" id="loginError">الرجاء إدخال بريد إلكتروني وكلمة مرور صحيحة.</div>
+
+          <div style="display:flex; gap:8px; justify-content:center; margin-top:8px">
+            <button id="loginBtn" class="btn">دخول</button>
+            <button id="registerToggle" class="btn-ghost">تسجيل</button>
+            <button id="demoBtn" class="btn-ghost">تجربة سريعة</button>
+          </div>
+
+          <div class="helper">التجربة السريعة محدودة: بعض الإجراءات محاكاة فقط ولا تحفظ بيانات.</div>
+        </div>
+
+        <!-- نموذج التسجيل مخفي افتراضياً ويظهر عند الضغط على "تسجيل" -->
+        <div id="registerForm" style="display:none; margin-top:12px">
+          <div style="font-weight:900;text-align:center;margin-bottom:8px">إنشاء حساب متجر</div>
+          <div class="form-row"><label class="small-muted">اسم المتجر</label><input id="storeName" class="input" placeholder="اسم متجرك" /></div>
+          <div class="form-row"><label class="small-muted">البريد الإلكتروني</label><input id="regEmail" class="input" type="email" /></div>
+          <div class="form-row"><label class="small-muted">كلمة المرور</label><input id="regPass" class="input" type="password" /></div>
+          <div style="display:flex; gap:8px; justify-content:center; margin-top:8px">
+            <button id="registerBtn" class="btn">إنشاء حساب</button>
+            <button id="cancelRegister" class="btn-ghost">إلغاء</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- واجهة التطبيق -->
+  <div id="appShell" style="display:none">
+    <div class="topbar" role="banner">
+      <div style="display:flex; gap:12px; align-items:center">
+        <div id="topLogo" class="logo-mini" title="شعار الشريط العلوي">SL</div>
+        <div style="font-weight:900">Shape Lab — متجر العطور</div>
+      </div>
+      <div class="search"><input id="globalSearch" placeholder="ابحث عن منتج، عميل، فاتورة..." /></div>
+      <div style="display:flex; gap:10px; align-items:center">
+        <div class="small-muted" id="branchName">الفرع: الرئيسي</div>
+        <div style="display:flex; gap:8px; align-items:center">
+          <button class="btn" id="newSaleBtn">نقطة بيع</button>
+          <button class="btn-ghost" id="userBtn">زياد</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="logo-area">
+          <div id="sidebarLogo" class="logo-box" title="شعار الشريط الجانبي">SL</div>
+          <div>
+            <div style="font-weight:900">Shape Lab</div>
+            <div class="small-muted">ERP للمحلات</div>
+          </div>
+        </div>
+
+        <nav class="menu" id="menu"></nav>
+
+        <div style="margin-top:12px; border-top:1px solid rgba(255,255,255,0.03); padding-top:12px">
+          <div class="small-muted" style="margin-bottom:6px">رفع شعار المتجر (معاينة محلية)</div>
+          <div class="file-input-wrapper">
+            <label class="file-input">اختر ملف شعار
+              <input id="logoFile" type="file" accept="image/*" />
+            </label>
+            <button id="removeLogo" class="btn-ghost">إزالة</button>
+            <button id="applyFromUrl" class="btn-ghost">رابط</button>
+          </div>
+          <div class="helper">انقر على الشعار في الأعلى لتغييره بسرعة.</div>
+        </div>
+
+        <div style="margin-top:12px; border-top:1px solid rgba(255,255,255,0.03); padding-top:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="small-muted">حسابات فرعية للموظفين</div>
+            <button id="openSubAcc" class="btn-ghost">إدارة</button>
+          </div>
+          <div id="subAccountsArea" class="subaccount-list"></div>
+        </div>
+      </aside>
+
+      <main class="main" id="mainContent">
+        <!-- المحتوى الديناميكي سيُحقن هنا -->
+      </main>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===========================
+   بيانات أساسية
+   =========================== */
+const perfumeProducts = [
+  {sku:'PF-001', name:'Chanel No.5', brand:'Chanel', price:120, qty:24},
+  {sku:'PF-002', name:'Dior Sauvage', brand:'Dior', price:95, qty:30},
+  {sku:'PF-003', name:'Creed Aventus', brand:'Creed', price:250, qty:8},
+  {sku:'PF-004', name:'Tom Ford Black Orchid', brand:'Tom Ford', price:140, qty:12},
+  {sku:'PF-005', name:'Yves Saint Laurent Libre', brand:'YSL', price:110, qty:20},
+  {sku:'PF-006', name:'Giorgio Armani Si', brand:'Armani', price:105, qty:18},
+  {sku:'PF-007', name:'Versace Eros', brand:'Versace', price:85, qty:26},
+  {sku:'PF-008', name:'Gucci Bloom', brand:'Gucci', price:98, qty:14},
+  {sku:'PF-009', name:'Prada Luna Rossa', brand:'Prada', price:88, qty:22},
+  {sku:'PF-010', name:'Hermes Terre d’Hermes', brand:'Hermes', price:130, qty:10},
+  {sku:'PF-011', name:'Jo Malone English Pear', brand:'Jo Malone', price:75, qty:16},
+  {sku:'PF-012', name:'Marc Jacobs Daisy', brand:'Marc Jacobs', price:70, qty:28},
+  {sku:'PF-013', name:'Calvin Klein Eternity', brand:'Calvin Klein', price:60, qty:40},
+  {sku:'PF-014', name:'Bvlgari Man', brand:'Bvlgari', price:90, qty:12},
+  {sku:'PF-015', name:'Lancome La Vie Est Belle', brand:'Lancome', price:95, qty:15},
+  {sku:'PF-016', name:'Paco Rabanne 1 Million', brand:'Paco Rabanne', price:80, qty:20},
+  {sku:'PF-017', name:'Viktor & Rolf Flowerbomb', brand:'Viktor & Rolf', price:110, qty:9},
+  {sku:'PF-018', name:'Baccarat Rouge 540', brand:'MFK', price:300, qty:5},
+  {sku:'PF-019', name:'Byredo Gypsy Water', brand:'Byredo', price:180, qty:7},
+  {sku:'PF-020', name:'Le Labo Santal 33', brand:'Le Labo', price:220, qty:6}
+];
+
+const suppliers = [
+  {name:'Global Fragrance Supplies', contact:'info@globalfragrance.com'},
+  {name:'Luxury Scents Distribution', contact:'sales@luxscents.com'},
+  {name:'Oriental Perfumes Co.', contact:'contact@orientalperfumes.ly'},
+  {name:'Euro Aroma Traders', contact:'eu@aromatraders.com'},
+  {name:'Premium Parfums Ltd.', contact:'hello@premiumparfums.com'}
+];
+
+let employees = [
+  {id:1, name:'زياد جبران', role:'مدير المتجر', salary:1200, status:'متاح', accounts: [{username:'ziad', pass:'ziad123', role:'admin'}]},
+  {id:2, name:'احمد نفاتي', role:'مشرف مبيعات', salary:800, status:'متاح', accounts: []},
+  {id:3, name:'امير الدهماني', role:'صندوق', salary:650, status:'متاح', accounts: []},
+  {id:4, name:'عبد المهيمن حسن', role:'مخزون', salary:700, status:'في إجازة', accounts: []},
+  {id:5, name:'عبد العالي الكابو', role:'مندوب توصيل', salary:600, status:'متاح', accounts: []},
+  {id:6, name:'علي الكابو', role:'بائع', salary:550, status:'متاح', accounts: []},
+  {id:7, name:'علي الكوم', role:'خدمة عملاء', salary:580, status:'متاح', accounts: []}
+];
+
+const sections = [
+  {id:'dashboard', label:'Dashboard', icon:'📊'},
+  {id:'pos', label:'نقطة بيع (POS)', icon:'🧾'},
+  {id:'products', label:'المنتجات', icon:'📦'},
+  {id:'inventory', label:'المخزون', icon:'🏷️'},
+  {id:'suppliers', label:'الموردون', icon:'🚚'},
+  {id:'purchases', label:'المشتريات', icon:'🧾'},
+  {id:'sales', label:'المبيعات', icon:'💼'},
+  {id:'returns', label:'المرتجعات', icon:'↩️'},
+  {id:'payments', label:'الدفعات', icon:'💳'},
+  {id:'debts', label:'الديون', icon:'💰'},
+  {id:'employees', label:'الموظفين', icon:'👥'},
+  {id:'loyalty', label:'برنامج الولاء', icon:'🎁'},
+  {id:'discounts', label:'الخصومات', icon:'🏷️'},
+  {id:'branches', label:'الفروع', icon:'🏬'},
+  {id:'cashier', label:'صندوق / شيفت', icon:'🧾'},
+  {id:'reports', label:'التقارير', icon:'📈'},
+  {id:'settings', label:'إعدادات المتجر', icon:'⚙️'}
+];
+
+/* عناصر DOM */
+const loginWrap = document.getElementById('loginWrap');
+const appShell = document.getElementById('appShell');
+const menuEl = document.getElementById('menu');
+const mainContent = document.getElementById('mainContent');
+const sidebar = document.getElementById('sidebar');
+const subAccountsArea = document.getElementById('subAccountsArea');
+
+/* render menu */
+function renderMenu(){
+  menuEl.innerHTML = '';
+  sections.forEach(s=>{
+    const el = document.createElement('div');
+    el.className = 'menu-item';
+    el.dataset.view = s.id;
+    el.innerHTML = `<div style="width:36px;text-align:center">${s.icon}</div><div style="flex:1;text-align:right">${s.label}</div>`;
+    el.addEventListener('click', ()=>navigateTo(s.id));
+    menuEl.appendChild(el);
+  });
+}
+
+/* SPA navigation */
+let currentView = null;
+function setActiveMenu(id){
+  document.querySelectorAll('.menu-item').forEach(it=>it.classList.toggle('active', it.dataset.view===id));
+}
+function navigateTo(id){
+  currentView = id;
+  setActiveMenu(id);
+  mainContent.innerHTML = '<div style="opacity:0; transform:translateY(8px); transition:all .28s ease" id="pageWrap"></div>';
+  requestAnimationFrame(()=>{
+    const wrap = document.getElementById('pageWrap');
+    wrap.style.opacity = 1; wrap.style.transform = 'translateY(0)';
+    switch(id){
+      case 'dashboard': renderDashboard(wrap); break;
+      case 'pos': renderPOS(wrap); break;
+      case 'products': renderProducts(wrap); break;
+      case 'inventory': renderInventory(wrap); break;
+      case 'suppliers': renderSuppliers(wrap); break;
+      case 'purchases': renderPurchases(wrap); break;
+      case 'sales': renderSales(wrap); break;
+      case 'returns': renderReturns(wrap); break;
+      case 'payments': renderPayments(wrap); break;
+      case 'debts': renderDebts(wrap); break;
+      case 'employees': renderEmployees(wrap); break;
+      case 'loyalty': renderLoyalty(wrap); break;
+      case 'discounts': renderDiscounts(wrap); break;
+      case 'branches': renderBranches(wrap); break;
+      case 'cashier': renderCashier(wrap); break;
+      case 'reports': renderReports(wrap); break;
+      case 'settings': renderSettings(wrap); break;
+      default: wrap.innerHTML = '<h3>قيد التطوير</h3>';
+    }
+  });
+}
+
+/* ===========================
+   صفحات مفصلة ومحتوى مفعل
+   =========================== */
+
+/* Dashboard */
+function renderDashboard(root){
+  const totalStock = perfumeProducts.reduce((s,p)=>s + p.qty,0);
+  root.innerHTML = `
+    <div class="grid">
+      <div class="card stat-card"><div class="small-muted">المبيعات اليوم</div><div style="font-weight:900;font-size:20px">${Math.floor(Math.random()*80)+10}</div></div>
+      <div class="card stat-card"><div class="small-muted">الإيرادات اليوم</div><div style="font-weight:900;font-size:20px">${(Math.floor(Math.random()*8000)+500).toLocaleString()} د.ل</div></div>
+      <div class="card stat-card"><div class="small-muted">المنتجات</div><div style="font-weight:900;font-size:20px">${perfumeProducts.length}</div></div>
+      <div class="card stat-card"><div class="small-muted">المخزون الكلي</div><div style="font-weight:900;font-size:20px">${totalStock} قطعة</div></div>
+
+      <div class="card card-8">
+        <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:900">أحدث الطلبات</div><div class="small-muted">عرض 6</div></div>
+        <div style="margin-top:12px" id="recentOrders"></div>
+      </div>
+
+      <div class="card card-4">
+        <div style="font-weight:900">منتجات منخفضة <span class="badge">${perfumeProducts.filter(p=>p.qty<10).length}</span></div>
+        <div style="margin-top:12px">${perfumeProducts.filter(p=>p.qty<10).map(p=>`<div style="display:flex;justify-content:space-between;padding:6px;border-bottom:1px solid rgba(255,255,255,0.03)"><div>${p.name}</div><div class="small-muted">${p.qty} قطعة</div></div>`).join('') || '<div class="small-muted">لا توجد منتجات منخفضة حالياً</div>'}</div>
+      </div>
+
+      <div class="card card-wide">
+        <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:900">معاينة الشعار</div><div class="small-muted">يمكنك تغيير الشعار من الشريط الجانبي</div></div>
+        <div style="margin-top:12px" id="bigLogoPreview" class="card"></div>
+      </div>
+    </div>
+  `;
+
+  // توليد طلبات وهمية
+  const orders = Array.from({length:6}, (_,i)=>({
+    id:5000+i,
+    customer: ['زياد جبران','احمد نفاتي','امير الدهماني','عبد المهيمن حسن'][i%4],
+    total: Math.floor(Math.random()*400)+30,
+    date: new Date(Date.now()-i*86400000).toISOString().slice(0,10),
+    status: ['مكتمل','قيد الشحن','قيد المعالجة'][i%3]
+  }));
+  document.getElementById('recentOrders').innerHTML = `<div class="table-wrap"><table class="table"><thead><tr><th>الطلب</th><th>العميل</th><th>المبلغ</th><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>${orders.map(o=>`<tr><td>#${o.id}</td><td>${o.customer}</td><td>${o.total} د.ل</td><td>${o.date}</td><td>${o.status}</td></tr>`).join('')}</tbody></table></div>`;
+  // شعار معاينة إن وُجد في localStorage
+  try{
+    const saved = localStorage.getItem('shapelab_logo');
+    const big = document.getElementById('bigLogoPreview');
+    if(saved) big.innerHTML = `<img src="${saved}" alt="شعار" style="width:100%;height:100%;object-fit:contain;border-radius:8px" />`;
+    else big.innerHTML = `<div style="width:100%;height:120px;border-radius:8px;background:linear-gradient(135deg,#00bfa3,#007f6f);display:flex;align-items:center;justify-content:center;font-weight:900">مكان الشعار</div>`;
+  }catch(e){}
+}
+
+/* POS */
+function renderPOS(root){
+  root.innerHTML = `
+    <div style="display:flex; gap:12px; flex-wrap:wrap">
+      <div class="card" style="flex:1; min-width:320px">
+        <div style="display:flex; justify-content:space-between; align-items:center"><div style="font-weight:900">نقطة بيع سريعة</div><div class="small-muted">اختر العطور وأكمل الدفع</div></div>
+        <div style="margin-top:12px">
+          <label class="small-muted">بحث منتج</label>
+          <input id="posSearch" class="input" placeholder="اكتب اسم العطر أو SKU" />
+          <div id="posResults" style="margin-top:8px; max-height:320px; overflow:auto"></div>
+        </div>
+      </div>
+
+      <div class="card" style="width:420px">
+        <div style="font-weight:900">عربة الشراء</div>
+        <div id="cartList" style="margin-top:8px; max-height:220px; overflow:auto"></div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px">
+          <div class="small-muted">الإجمالي</div>
+          <div id="cartTotal" style="font-weight:900">0 د.ل</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <label class="small-muted">طريقة الدفع</label>
+          <div class="payment-methods" id="paymentMethods">
+            <button data-method="نقدي" class="active"><span class="icon">💵</span> نقدي</button>
+            <button data-method="بطاقة"><span class="icon">💳</span> بطاقة</button>
+            <button data-method="تحويل"><span class="icon">🏦</span> تحويل</button>
+            <button data-method="شيك"><span class="icon">🧾</span> شيك</button>
+          </div>
+          <div style="margin-top:8px; display:flex; gap:8px">
+            <button class="btn" id="completeSale">إتمام البيع</button>
+            <button class="btn-ghost" id="clearCart">تفريغ</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div style="font-weight:800">آلة حاسبة سريعة</div>
+          <div class="calc" style="margin-top:8px">
+            <div id="calcDisplay" class="calc-display">0</div>
+            <div class="calc-grid" id="calcGrid">
+              <button>7</button><button>8</button><button>9</button><button>/</button>
+              <button>4</button><button>5</button><button>6</button><button>*</button>
+              <button>1</button><button>2</button><button>3</button><button>-</button>
+              <button>0</button><button>.</button><button>=</button><button>+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // render products list
+  const posResults = document.getElementById('posResults');
+  const cartList = document.getElementById('cartList');
+  const cartTotal = document.getElementById('cartTotal');
+  const paymentMethodsEl = document.getElementById('paymentMethods');
+  let cart = [];
+  let selectedPayment = 'نقدي';
+
+  function renderProductsList(filter=''){
+    const list = perfumeProducts.filter(p=>p.name.toLowerCase().includes(filter.toLowerCase()) || p.sku.toLowerCase().includes(filter.toLowerCase())).slice(0,50);
+    posResults.innerHTML = list.map(p=>`<div class="product-card"><div class="product-thumb"><img src="" alt="" style="width:100%;height:100%;object-fit:cover" /></div><div style="flex:1;text-align:right"><div style="font-weight:800">${p.name}</div><div class="small-muted">${p.brand} — ${p.sku}</div></div><div style="text-align:left"><div style="font-weight:900">${p.price} د.ل</div><button class="btn" data-sku="${p.sku}">أضف</button></div></div>`).join('');
+    posResults.querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>{
+      const sku = b.dataset.sku; const prod = perfumeProducts.find(x=>x.sku===sku);
+      if(prod){ const found = cart.find(c=>c.sku===sku); if(found) found.qty++; else cart.push({...prod, qty:1}); renderCart(); }
+    }));
+  }
+  function renderCart(){
+    cartList.innerHTML = cart.map((c,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px;border-bottom:1px solid rgba(255,255,255,0.03)"><div style="text-align:right"><div style="font-weight:700">${c.name}</div><div class="small-muted">${c.price} د.ل × ${c.qty}</div></div><div style="display:flex;flex-direction:column;gap:6px"><div style="font-weight:900">${(c.price*c.qty).toLocaleString()} د.ل</div><div style="display:flex;gap:6px"><button class="btn-ghost" data-i="${i}">حذف</button></div></div></div>`).join('');
+    cartList.querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>{ cart.splice(+b.dataset.i,1); renderCart(); }));
+    const total = cart.reduce((s,c)=>s + c.price*c.qty,0);
+    cartTotal.textContent = total.toLocaleString() + ' د.ل';
+  }
+
+  document.getElementById('posSearch').addEventListener('input', (e)=> renderProductsList(e.target.value));
+  document.getElementById('clearCart').addEventListener('click', ()=>{ cart=[]; renderCart(); });
+  document.getElementById('completeSale').addEventListener('click', ()=>{
+    const total = cart.reduce((s,c)=>s + c.price*c.qty,0);
+    if(total===0){ alert('العربة فارغة'); return; }
+    alert(`تم تسجيل بيع (${selectedPayment}) بمبلغ ${total} د.ل — (محاكاة محدودة)`);
+    cart=[]; renderCart();
+  });
+
+  // payment methods interactions
+  paymentMethodsEl.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      paymentMethodsEl.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedPayment = btn.dataset.method;
+    });
+  });
+
+  renderProductsList();
+  renderCart();
+
+  // Calculator logic
+  const calcDisplay = document.getElementById('calcDisplay');
+  const calcGrid = document.getElementById('calcGrid');
+  let calcExpr = '';
+  calcGrid.querySelectorAll('button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const v = btn.textContent;
+      if(v === '='){
+        try{ calcExpr = String(eval(calcExpr || '0')); }catch(e){ calcExpr = 'خطأ' }
+        calcDisplay.textContent = calcExpr;
+      } else {
+        if(v === 'C'){ calcExpr = ''; calcDisplay.textContent = '0'; return; }
+        calcExpr += v;
+        calcDisplay.textContent = calcExpr;
+      }
+    });
+  });
+}
+
+/* Products page */
+function renderProducts(root){
+  root.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:900">المنتجات — عطور عالمية</div>
+        <div class="small-muted">${perfumeProducts.length} منتج</div>
+      </div>
+      <div style="margin-top:12px" class="table-wrap">
+        <table class="table">
+          <thead><tr><th>SKU</th><th>الاسم</th><th>العلامة</th><th>السعر</th><th>الكمية</th></tr></thead>
+          <tbody>${perfumeProducts.map(p=>`<tr><td>${p.sku}</td><td>${p.name}</td><td>${p.brand}</td><td>${p.price} د.ل</td><td>${p.qty}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
+/* Inventory */
+function renderInventory(root){
+  root.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:900">المخزون</div><div class="small-muted">مراقبة الكميات وتنبيهات المخزون المنخفض</div></div>
+      <div style="margin-top:12px">${perfumeProducts.map(p=>`<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid rgba(255,255,255,0.03)"><div style="text-align:right"><div style="font-weight:700">${p.name}</div><div class="small-muted">${p.brand} — ${p.sku}</div></div><div class="small-muted">${p.qty} قطعة</div></div>`).join('')}</div>
+    </div>
+  `;
+}
+
+/* Suppliers */
+function renderSuppliers(root){
+  root.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:900">الموردون</div><div class="small-muted">${suppliers.length} مورد</div></div>
+      <div style="margin-top:12px">${suppliers.map(s=>`<div style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.03)"><div style="font-weight:700">${s.name}</div><div class="small-muted">اتصال: ${s.contact} — توريد عطور ومكونات</div></div>`).join('')}</div>
+    </div>
+  `;
+}
+
+/* Purchases */
+function renderPurchases(root){
+  const purchases = Array.from({length:10}, (_,i)=>({id:3000+i, supplier: suppliers[i % suppliers.length].name, total: Math.floor(Math.random()*1200)+100, date: new Date(Date.now()-i*86400000).toISOString().slice(0,10)}));
+  root.innerHTML = `
+    <div class="card">
+      <div style="font-weight:900">المشتريات</div>
+      <div style="margin-top:12px" class="table-wrap">
+        <table class="table"><thead><tr><th>المورد</th><th>المبلغ</th><th>التاريخ</th></tr></thead>
+        <tbody>${purchases.map(p=>`<tr><td>${p.supplier}</td><td>${p.total} د.ل</td><td>${p.date}</td></tr>`).join('')}</tbody></table>
+      </div>
+    </div>
+  `;
+}
+
+/* Sales */
+function renderSales(root){
+  const sales = Array.from({length:16}, (_,i)=>({id:2000+i, customer: ['زياد جبران','احمد نفاتي','امير الدهماني'][i%3], amount: Math.floor(Math.random()*400)+30, date: new Date(Date.now()-i*86400000).toISOString().slice(0,10), method: ['نقدي','بطاقة','تحويل'][i%3]}));
+  root.innerHTML = `
+    <div class="card">
+      <div style="font-weight:900">المبيعات</div>
+      <div style="margin-top:12px" class="table-wrap">
+        <table class="table"><thead><tr><th>الطلب</th><th>العميل</th><th>المبلغ</th><th>التاريخ</th><th>الطريقة</th></tr></thead>
+        <tbody>${sales.map(s=>`<tr><td>#${s.id}</td><td>${s.customer}</td><td>${s.amount} د.ل</td><td>${s.date}</td><td>${s.method}</td></tr>`).join('')}</tbody></table>
+      </div>
+    </div>
+  `;
+}
+
+/* Returns */
+function renderReturns(root){
+  const ret = Array.from({length:6}, (_,i)=>({id:4000+i, order:'#'+(5000+i), customer: ['علي الكابو','علي الكوم'][i%2], amount: Math.floor(Math.random()*200)+10}));
+  root.innerHTML = `
+    <div class="card">
+      <div style="font-weight:900">المرتجعات</div>
+      <div style="margin-top:12px" class="table-wrap">
+        <table class="table"><thead><tr><th>الطلب</th><th>العميل</th><th>المبلغ</th></tr></thead><tbody>${ret.map(r=>`<tr><td>${r.order}</td><td>${r.customer}</td><td>${r.amount} د.ل</td></tr>`).join('')}</tbody></table>
+      </div>
+    </div>
+  `;
+}
+
+/* Payments */
+function renderPayments(root){
+  const pays = Array.from({length:12}, (_,i)=>({ref:'PAY-'+(6000+i), source: ['زياد جبران','احمد نفاتي'][i%2], amount: Math.floor(Math.random()*1200)+20, date: new Date(Date.now()-i*86400000).toISOString().slice(0,10), method: ['نقدي','بطاقة','تحويل','شيك'][i%4]}));
+  root.innerHTML = `
+    <div class="card">
+      <div style="font-weight:900">الدفعات</div>
+      <div style="margin-top:12px" class="table-wrap">
+        <table class="table"><thead><tr><th>المرجع</th><th>المصدر</th><th>المبلغ</th><th>الطريقة</th><th>التاريخ</th></tr></thead><tbody>${pays.map(p=>`<tr><td>${p.ref}</td><td>${p.source}</td><td>${p.amount} د.ل</td><td>${p.method}</td><td>${p.date}</td></tr>`).join('')}</tbody></table>
+      </div>
+    </div>
+  `;
+}
+
+/* Debts */
+function renderDebts(root){
+  const debts = Array.from({length:8}, (_,i)=>({id:7000+i, customer: ['امير الدهماني','عبد المهيمن حسن'][i%2], total: Math.floor(Math.random()*1200)+50, outstanding: Math.floor(Math.random()*300)+10, due: new Date(Date.now()+Math.random()*30*86400000).toISOString().slice(0,10)}));
+  root.innerHTML = `
+    <div class="card">
+      <div style="font-weight:900">الديون</div>
+      <div style="margin-top:12px" class="table-wrap">
+        <table class="table"><thead><tr><th>العميل</th><th>إجمالي</th><th>المتبقي</th><th>تاريخ الاستحقاق</th></tr></thead><tbody>${debts.map(d=>`<tr><td>${d.customer}</td><td>${d.total} د.ل</td><td>${d.outstanding} د.ل</td><td>${d.due}</td></tr>`).join('')}</tbody></table>
+      </div>
+    </div>
+  `;
+}
+
+/* Employees (صفحة خاصة للموظفين وإدارتهم ورواتبهم + حسابات فرعية) */
+function renderEmployees(root){
+  root.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:900">الموظفين وإدارة الرواتب</div>
+        <div><button class="btn" id="addEmpBtn">إضافة موظف</button></div>
+      </div>
+      <div style="margin-top:12px" class="table-wrap">
+        <table class="table"><thead><tr><th>الاسم</th><th>الوظيفة</th><th>الراتب الشهري</th><th>الحالة</th><th>حسابات فرعية</th><th>إجراءات</th></tr></thead>
+        <tbody id="employeesTable">${employees.map(e=>`<tr data-id="${e.id}"><td>${e.name}</td><td>${e.role}</td><td>${e.salary} د.ل</td><td>${e.status}</td><td>${e.accounts.length}</td><td><button class="btn-ghost" data-id="${e.id}" onclick="openAccounts(${e.id})">حسابات</button> <button class="btn-ghost" data-id="${e.id}" onclick="editEmployee(${e.id})">تعديل</button></td></tr>`).join('')}</tbody></table>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('addEmpBtn').addEventListener('click', ()=>{
+    const name = prompt('اسم الموظف');
+    if(!name) return;
+    const role = prompt('الوظيفة');
+    const salary = Number(prompt('الراتب الشهري'));
+    const id = Date.now();
+    employees.push({id, name, role, salary, status:'متاح', accounts: []});
+    renderEmployees(mainContent);
+    renderSubAccountsList();
+  });
+
+  window.openAccounts = function(id){
+    const emp = employees.find(e=>e.id===id);
+    if(!emp) return;
+    const action = prompt(`حسابات ${emp.name}:\n1. عرض\n2. إضافة حساب فرعي\n3. حذف حساب فرعي\nاختر رقم الإجراء:`);
+    if(action==='1'){
+      alert(emp.accounts.length ? emp.accounts.map((a,i)=>`${i+1}. ${a.username} (${a.role})`).join('\n') : 'لا توجد حسابات فرعية.');
+    } else if(action==='2'){
+      const username = prompt('اسم المستخدم للحساب الفرعي');
+      const pass = prompt('كلمة المرور');
+      const role = prompt('الدور (cashier/sales/stock)');
+      if(username && pass){
+        emp.accounts.push({username, pass, role: role || 'sales'});
+        alert('تم إضافة الحساب الفرعي.');
+        renderEmployees(mainContent);
+        renderSubAccountsList();
+      }
+    } else if(action==='3'){
+      if(!emp.accounts.length){ alert('لا توجد حسابات للحذف'); return; }
+      const list = emp.accounts.map((a,i)=>`${i+1}. ${a.username} (${a.role})`).join('\n');
+      const idx = Number(prompt('اختر رقم الحساب للحذف:\n' + list));
+      if(idx>0 && idx<=emp.accounts.length){
+        emp.accounts.splice(idx-1,1);
+        alert('تم الحذف.');
+        renderEmployees(mainContent);
+        renderSubAccountsList();
+      }
+    }
+  };
+
+  window.editEmployee = function(id){
+    const emp = employees.find(e=>e.id===id);
+    if(!emp) return;
+    const name = prompt('الاسم', emp.name);
+    const role = prompt('الوظيفة', emp.role);
+    const salary = Number(prompt('الراتب', emp.salary));
+    const status = prompt('الحالة (متاح/في إجازة)', emp.status);
+    emp.name = name || emp.name; emp.role = role || emp.role; emp.salary = salary || emp.salary; emp.status = status || emp.status;
+    renderEmployees(mainContent);
+  };
+}
+
+/* Loyalty (مفعّل) */
+function renderLoyalty(root){
+  // نموذج بسيط: نقاط لكل عميل (عشوائي)
+  const customers = ['زياد جبران','احمد نفاتي','امير الدهماني','عبد المهيمن حسن','علي الكابو','علي الكوم'];
+  const data = customers.map(c=>({name:c, points: Math.floor(Math.random()*1200)}));
+  root.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:900">برنامج الولاء</div><div class="small-muted">نقاط العملاء</div></div>
+      <div style="margin-top:12px">${data.map(d=>`<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid rgba(255,255,255,0.03)"><div>${d.name}</div><div class="small-muted">${d.points} نقطة</div></div>`).join('')}</div>
+    </div>
+  `;
+}
+
+/* Discounts (مفعّل) */
+function renderDiscounts(root){
+  const discounts = [
+    {code:'SPRING10', type:'نسبة', value:'10%', applies:'جميع المنتجات'},
+    {code:'VIP50', type:'مبلغ', value:'50 د.ل', applies:'عملاء الولاء'}
+  ];
+  root.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:900">الخصومات</div><div><button class="btn" id="addDiscount">إضافة خصم</button></div></div>
+      <div style="margin-top:12px">${discounts.map(d=>`<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px solid rgba(255,255,255,0.03)"><div><div style="font-weight:700">${d.code}</div><div class="small-muted">${d.type} — ${d.applies}</div></div><div class="small-muted">${d.value}</div></div>`).join('')}</div>
+    </div>
+  `;
+  document.getElementById('addDiscount')?.addEventListener('click', ()=>{
+    const code = prompt('رمز الخصم (مثال: NEW10)');
+    const type = prompt('نوع الخصم (نسبة/مبلغ)');
+    const value = prompt('قيمة الخصم (مثال: 10% أو 50 د.ل)');
+    alert('تم إضافة خصم (محاكاة).');
+    renderDiscounts(mainContent);
+  });
+}
+
+/* Branches (مفعّل) */
+function renderBranches(root){
+  const branches = [
+    {name:'الفرع الرئيسي', address:'شارع السوق - طرابلس', open:'9:00 - 21:00'},
+    {name:'فرع المدينة', address:'شارع النصر - طرابلس', open:'10:00 - 22:00'}
+  ];
+  root.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:900">الفروع</div><div><button class="btn" id="addBranch">إضافة فرع</button></div></div>
+      <div style="margin-top:12px">${branches.map(b=>`<div style="padding:8px;border-bottom:1px solid rgba(255,255,255,0.03)"><div style="font-weight:700">${b.name}</div><div class="small-muted">${b.address} — ${b.open}</div></div>`).join('')}</div>
+    </div>
+  `;
+  document.getElementById('addBranch')?.addEventListener('click', ()=>{
+    alert('إضافة فرع (محاكاة).');
+    renderBranches(mainContent);
+  });
+}
+
+/* Cashier / Shift (مفعّل) */
+function renderCashier(root){
+  root.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:900">صندوق / شيفت</div><div class="small-muted">فتح/إغلاق شيفت ومطابقة النقدية</div></div>
+      <div style="margin-top:12px;display:flex;gap:8px"><button class="btn" id="openShift">فتح شيفت</button><button class="btn-ghost" id="closeShift">إغلاق شيفت</button></div>
+      <div style="margin-top:12px" id="shiftLog"></div>
+    </div>
+  `;
+  document.getElementById('openShift').addEventListener('click', ()=>{
+    document.getElementById('shiftLog').innerHTML = `<div class="small-muted">شيفت مفتوح بواسطة: زياد — الوقت: ${new Date().toLocaleString()}</div>`;
+  });
+  document.getElementById('closeShift').addEventListener('click', ()=>{
+    document.getElementById('shiftLog').innerHTML = `<div class="small-muted">شيفت مغلق — إجمالي نقدي (محاكاة)</div>`;
+  });
+}
+
+/* Reports (مفعّل) */
+function renderReports(root){
+  root.innerHTML = `
+    <div class="card">
+      <div style="font-weight:900">التقارير</div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-ghost" id="salesReport">تقرير المبيعات</button>
+        <button class="btn-ghost" id="stockReport">تقرير المخزون</button>
+        <button class="btn-ghost" id="financeReport">تقرير مالي مبسط</button>
+      </div>
+      <div style="margin-top:12px" id="reportArea"></div>
+    </div>
+  `;
+  document.getElementById('salesReport').addEventListener('click', ()=>{
+    document.getElementById('reportArea').innerHTML = `<div class="small-muted">تقرير المبيعات (محاكاة): إجمالي المبيعات هذا الشهر: ${(Math.floor(Math.random()*20000)+2000).toLocaleString()} د.ل</div>`;
+  });
+  document.getElementById('stockReport').addEventListener('click', ()=>{
+    document.getElementById('reportArea').innerHTML = `<div class="small-muted">تقرير المخزون (محاكاة): منتجات منخفضة: ${perfumeProducts.filter(p=>p.qty<10).length}</div>`;
+  });
+  document.getElementById('financeReport').addEventListener('click', ()=>{
+    document.getElementById('reportArea').innerHTML = `<div class="small-muted">تقرير مالي مبسط (محاكاة): إيرادات صافية: ${(Math.floor(Math.random()*15000)+1000).toLocaleString()} د.ل</div>`;
+  });
+}
+
+/* Settings (مفعّل) */
+function renderSettings(root){
+  root.innerHTML = `
+    <div class="card">
+      <div style="font-weight:900">إعدادات المتجر</div>
+      <div style="margin-top:12px">
+        <div class="small-muted">إعدادات عامة</div>
+        <div style="margin-top:8px;display:flex;gap:8px">
+          <input id="storeNameInput" class="input" placeholder="اسم المتجر" />
+          <button class="btn" id="saveStoreBtn">حفظ</button>
+        </div>
+        <div style="margin-top:12px" class="small-muted">طرق الدفع المفعلة</div>
+        <div style="margin-top:8px" id="enabledPayments"></div>
+      </div>
+    </div>
+  `;
+  const enabledPayments = document.getElementById('enabledPayments');
+  enabledPayments.innerHTML = ['نقدي','بطاقة','تحويل','شيك'].map(p=>`<div style="display:inline-block;margin:6px;padding:8px;border-radius:8px;background:rgba(255,255,255,0.02)">${p}</div>`).join('');
+  document.getElementById('saveStoreBtn').addEventListener('click', ()=>{
+    const name = document.getElementById('storeNameInput').value.trim();
+    if(name) alert('تم حفظ اسم المتجر (محاكاة): ' + name);
+    else alert('أدخل اسم المتجر أولاً.');
+  });
+}
+
+/* ===========================
+   تهيئة الواجهة والتفاعلات
+   =========================== */
+function initApp(){
+  renderMenu();
+  navigateTo('dashboard');
+  renderSubAccountsList();
+}
+
+/* أزرار تسجيل/تسجيل جديد وتجربة سريعة محدودة */
+document.getElementById('registerToggle').addEventListener('click', ()=>{
+  const reg = document.getElementById('registerForm');
+  reg.style.display = reg.style.display === 'block' ? 'none' : 'block';
+});
+document.getElementById('cancelRegister').addEventListener('click', ()=>{
+  document.getElementById('registerForm').style.display='none';
+});
+
+/* زر الدخول الفعّال */
+document.getElementById('loginBtn').addEventListener('click', ()=>{
+  const email = document.getElementById('email').value.trim();
+  const pass = document.getElementById('password').value.trim();
+  if(!email || !pass){ document.getElementById('loginError').style.display='block'; return; }
+  document.getElementById('loginError').style.display='none';
+  loginWrap.style.display='none';
+  appShell.style.display='block';
+  initApp();
+});
+
+/* تجربة محدودة */
+document.getElementById('demoBtn').addEventListener('click', ()=>{
+  // تجربة محدودة: إظهار التطبيق لكن تعطيل بعض الميزات (مثال: حفظ الإعدادات، إضافة مورد)
+  loginWrap.style.display='none';
+  appShell.style.display='block';
+  initApp();
+  navigateTo('pos');
+  alert('تجربة محدودة: بعض الإجراءات محاكاة فقط ولا تحفظ بيانات.');
+});
+
+/* زر القائمة لفتح/إغلاق الشريط الجانبي */
+document.getElementById('toggleSidebarBtn').addEventListener('click', ()=>{
+  sidebar.classList.toggle('open');
+});
+
+/* زر نقطة بيع سريع */
+document.getElementById('newSaleBtn').addEventListener('click', ()=>navigateTo('pos'));
+
+/* رفع الشعار وتطبيقه على المواضع الثلاثة (login, top, sidebar) */
+(function(){
+  const fileInput = document.getElementById('logoFile');
+  const removeBtn = document.getElementById('removeLogo');
+  const applyFromUrl = document.getElementById('applyFromUrl');
+  const STORAGE_KEY = 'shapelab_logo';
+
+  function applyLogo(src){
+    if(!src){
+      const els = [document.getElementById('loginLogo'), document.getElementById('topLogo'), document.getElementById('sidebarLogo')];
+      els.forEach(el=>{
+        if(!el) return;
+        el.innerHTML = 'SL';
+        el.style.background = 'linear-gradient(135deg,#00bfa3,#007f6f)';
+      });
+      localStorage.removeItem(STORAGE_KEY);
+      return;
+    }
+    try{ localStorage.setItem(STORAGE_KEY, src); }catch(e){}
+    const els = [document.getElementById('loginLogo'), document.getElementById('topLogo'), document.getElementById('sidebarLogo')];
+    els.forEach(el=>{
+      if(!el) return;
+      el.style.background = 'transparent';
+      el.innerHTML = `<img src="${src}" alt="شعار" style="width:100%;height:100%;object-fit:contain;border-radius:8px" />`;
+    });
+    const big = document.getElementById('bigLogoPreview');
+    if(big) big.innerHTML = `<img src="${src}" alt="شعار" style="width:100%;height:100%;object-fit:contain;border-radius:8px" />`;
+  }
+
+  // تحميل الشعار المحفوظ
+  try{
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if(saved) applyLogo(saved);
+  }catch(e){}
+
+  if(fileInput){
+    fileInput.addEventListener('change', (e)=>{
+      const file = e.target.files && e.target.files[0];
+      if(!file) return;
+      const maxMB = 6;
+      if(file.size > maxMB * 1024 * 1024){ alert('حجم الملف كبير جداً. اختر ملف أقل من ' + maxMB + ' ميغابايت.'); return; }
+      const reader = new FileReader();
+      reader.onload = ()=> applyLogo(reader.result);
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if(removeBtn){
+    removeBtn.addEventListener('click', ()=>{ applyLogo(null); });
+  }
+
+  if(applyFromUrl){
+    applyFromUrl.addEventListener('click', ()=>{
+      const url = prompt('ألصق رابط الصورة (https://...)');
+      if(url) applyLogo(url);
+    });
+  }
+
+  // السماح بالنقر على عناصر الشعار لفتح حوار رفع الملف
+  [document.getElementById('loginLogo'), document.getElementById('topLogo'), document.getElementById('sidebarLogo')].forEach(el=>{
+    if(!el) return;
+    el.addEventListener('click', ()=> fileInput.click());
+  });
+})();
+
+/* Sub-accounts list in sidebar */
+function renderSubAccountsList(){
+  subAccountsArea.innerHTML = '';
+  employees.forEach(emp=>{
+    const div = document.createElement('div');
+    div.className = 'subaccount-item';
+    div.innerHTML = `<div style="text-align:right"><div style="font-weight:700">${emp.name}</div><div class="small-muted">${emp.role}</div></div><div style="display:flex;gap:6px"><button class="btn-ghost" data-id="${emp.id}" onclick="manageSubAccounts(${emp.id})">حسابات</button></div>`;
+    subAccountsArea.appendChild(div);
+  });
+}
+window.manageSubAccounts = function(id){
+  const emp = employees.find(e=>e.id===id);
+  if(!emp) return;
+  const action = prompt(`حسابات ${emp.name}:\n1. عرض\n2. إضافة\n3. حذف\nاختر رقم:`);
+  if(action==='1'){
+    alert(emp.accounts.length ? emp.accounts.map((a,i)=>`${i+1}. ${a.username} (${a.role})`).join('\n') : 'لا توجد حسابات.');
+  } else if(action==='2'){
+    const username = prompt('اسم المستخدم');
+    const pass = prompt('كلمة المرور');
+    const role = prompt('الدور (cashier/sales/stock)');
+    if(username && pass){ emp.accounts.push({username, pass, role: role || 'sales'}); renderSubAccountsList(); alert('تم الإضافة (محاكاة).'); }
+  } else if(action==='3'){
+    if(!emp.accounts.length){ alert('لا توجد حسابات للحذف'); return; }
+    const list = emp.accounts.map((a,i)=>`${i+1}. ${a.username} (${a.role})`).join('\n');
+    const idx = Number(prompt('اختر رقم للحذف:\n' + list));
+    if(idx>0 && idx<=emp.accounts.length){ emp.accounts.splice(idx-1,1); renderSubAccountsList(); alert('تم الحذف.'); }
+  }
+};
+
+/* منع submit الافتراضي */
+document.addEventListener('submit', e=>e.preventDefault());
+</script>
+</body>
+</html>
